@@ -12,16 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Pull pages from tunnel and commit
+      - name: Decode pages, clean up, commit
         run: |
+          git config user.name "john-doe-tech"
+          git config user.email "johndoe.tech.11@gmail.com"
+          fix() {
+            if [ "$(head -c1 "$1")" != "<" ]; then
+              base64 -d "$1" > /tmp/dec && mv /tmp/dec "$1"
+            fi
+          }
+          fix index.html
+          fix v2/index.html
+          fix v3/index.html
           rm -f probe.txt
-          curl -fsSL --retry 3 --retry-delay 5 https://advantage-rewards-hobby-february.trycloudflare.com/ -o index.html
-          curl -fsSL --retry 3 --retry-delay 5 https://advantage-rewards-hobby-february.trycloudflare.com/v2/ -o v2/index.html
-          curl -fsSL --retry 3 --retry-delay 5 https://advantage-rewards-hobby-february.trycloudflare.com/v3/ -o v3/index.html
           git add -A
           if git diff --cached --quiet; then
             echo "nothing changed"
             exit 0
           fi
-          git commit -m "Sync pages from tunnel"
+          git commit -m "Decode pages to raw HTML"
           git push
